@@ -114,14 +114,15 @@ func (s *Side) insert(opts *UpdateOptions) {
 
 // Update interprets a [UpdateOptions] message and decides if it should insert, update, or delete the price level.
 func (s *Side) update(opts *UpdateOptions) {
-	level, ok := s.Levels[opts.Price.String()]
-	if !ok && opts.Quantity.Sign() == 1 {
+	level, exists := s.Levels[opts.Price.String()]
+	if exists {
+		if level.Quantity.Sign() <= 0 {
+			s.delete(level)
+		} else {
+			level.update(opts)
+		}
+	} else if opts.Quantity.Sign() == 1 {
 		s.insert(opts)
-	} else {
-		level.update(opts)
-	}
-	if level != nil && level.Quantity.Sign() <= 0 {
-		s.delete(level)
 	}
 }
 
